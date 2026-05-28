@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ping'aí</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <link rel="icon" href="pingai.png" type="image/png">
+    <style>
+        :root {
+            --neon-blue: #00f2ff;
+            --neon-pink: #ff00ff;
+            --neon-red: #ff003c;
+            --bg-color: #050505;
+            --arcade-frame: #1a1a1a;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: crosshair; }
+
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: 'Press Start 2P', cursive;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #arcade-container {
+            width: 900px;
+            max-width: 1500px;
+            height: 95vh;
+            background: var(--arcade-frame);
+            border: 10px solid #333;
+            border-radius: 20px 20px 0 0;
+            position: relative;
+            box-shadow: 0 0 50px rgba(0, 242, 255, 0.2);
+            display: flex;
+            flex-direction: column;
+        }
+
+        #screen-bezel {
+            background: #111;
+            margin: 40px;
+            padding: 20px;
+            border-radius: 30px;
+            flex-grow: 1;
+            border: 15px solid #222;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 0 100px #000;
+        }
+
+        #game-screen {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #10002b 0%, #000 100%);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            text-align: center;
+        }
+
+        #game-screen::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 10;
+            background-size: 100% 4px, 3px 100%;
+            pointer-events: none;
+        }
+
+        .title-pinga {
+            font-size: 3.5rem;
+            color: #fff;
+            text-shadow: -3px -3px 0 #ff003c, 3px -3px 0 #ff003c, -3px 3px 0 #00f2ff, 3px 3px 0 #00f2ff;
+            margin-bottom: 50px;
+            animation: flicker 2s infinite;
+        }
+
+        @keyframes flicker {
+            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; }
+            20%, 22%, 24%, 55% { opacity: 0.5; }
+        }
+
+        .menu-btn {
+            background: none;
+            border: 2px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 15px 30px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 14px;
+            margin: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            width: 320px;
+        }
+
+        .menu-btn.selected {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 20px var(--neon-blue);
+        }
+
+        #control-panel {
+            height: 150px;
+            background: #222;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 5px solid #444;
+            padding: 0 50px;
+        }
+
+        .joystick { width: 60px; height: 60px; background: #444; border-radius: 50%; position: relative; }
+        .joystick::after { content: ''; position: absolute; top: -40px; left: 15px; width: 30px; height: 80px; background: #ff003c; border-radius: 15px; box-shadow: 0 0 15px #ff003c; }
+
+        .question-header { font-size: 22px; color: var(--neon-pink); margin-bottom: 15px; }
+        .score-display { font-size: 18px; color: #ffeb3b; margin-bottom: 10px; }
+        .question-text { font-size: 28px; line-height: 1.4; margin-bottom: 25px; }
+        
+        .options-container { display: grid; grid-template-columns: 1fr; gap: 10px; width: 100%; }
+        .option-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid #fff;
+            color: #fff;
+            padding: 15px;
+            text-align: left;
+            font-family: 'VT323', monospace;
+            font-size: 32px;
+            cursor: pointer;
+        }
+        .option-btn.selected { border-color: var(--neon-blue); background: rgba(0, 242, 255, 0.2); color: var(--neon-blue); }
+
+        .review-card {
+            background: rgba(255,255,255,0.05);
+            border: 4px solid var(--neon-pink);
+            padding: 25px;
+            margin-bottom: 30px;
+            font-family: 'VT323', monospace;
+            font-size: 30px;
+            text-align: justify;
+        }
+        .review-card h3 { color: var(--neon-blue); margin-bottom: 15px; font-family: 'Press Start 2P'; font-size: 18px; }
+
+        .hidden { display: none !important; }
+        .timer { font-size: 35px; color: var(--neon-red); margin-bottom: 10px; }
+        
+        input[type="text"] {
+            background: #000; border: 2px solid var(--neon-blue);
+            color: #fff; padding: 15px; font-family: 'Press Start 2P';
+            margin-bottom: 20px; outline: none; text-align: center;
+        }
+
+        #ranking-list p { margin: 10px 0; border-bottom: 1px dashed #444; padding-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+<div id="arcade-container">
+    <div id="screen-bezel">
+        <div id="game-screen">
+            
+            <div id="start-screen" class="screen">
+                <h1 class="title-pinga">PING'AÍ</h1>
+                <input type="text" id="player-name" placeholder="NOME DO JOGADOR" maxlength="10">
+                <div class="menu-options">
+                    <button class="menu-btn selected" data-action="start">➤ Início</button>
+                    <button class="menu-btn" data-action="rank">➤ Ranking</button>
+                    <button class="menu-btn" data-action="review">➤ Revisar</button>
+                    <button class="menu-btn" data-action="exit">➤ Sair</button>
+                </div>
+            </div>
+
+            <div id="level-screen" class="screen hidden">
+                <h2 style="color: var(--neon-blue); margin-bottom:30px;">DIFICULDADE</h2>
+                <div class="menu-options">
+                    <button class="menu-btn selected" data-lv="1">FÁCIL</button>
+                    <button class="menu-btn" data-lv="2">MÉDIO</button>
+                    <button class="menu-btn" data-lv="3">INTERMEDIÁRIO</button>
+                    <button class="menu-btn" data-lv="4">DIFÍCIL</button>
+                    <button class="menu-btn" data-action="back" style="border-color: var(--neon-red); color: var(--neon-red);">VOLTAR</button>
+                </div>
+            </div>
+
+            <div id="quiz-screen" class="screen hidden">
+                <div class="timer" id="timer-display">30</div>
+                <div class="score-display">PONTOS: <span id="current-score">0</span></div>
+                <div class="question-header" id="question-number">QUESTÃO 01/12</div>
+                <div class="question-text" id="question-text">Pergunta...</div>
+                <div class="options-container" id="options"></div>
+                <button 
+                 class="menu-btn" 
+                 id="back-question-btn"
+                 style="
+                 margin-top:20px;
+                 border-color: var(--neon-red);
+                 color: var(--neon-red);
+                 "
+                >
+              VOLTAR
+                </button>
+            </div>
+
+            <div id="feedback-screen" class="screen hidden">
+                <h2 id="feedback-title" style="font-size: 35px; margin-bottom: 20px;">CORRETO!</h2>
+                <div class="review-card" id="feedback-text">Explicação...</div>
+                <button class="menu-btn selected" onclick="nextQuestion()">[ENTER] PRÓXIMA</button>
+            </div>
+
+            <div id="ranking-screen" class="screen hidden">
+                <h2 style="color: var(--neon-pink); margin-bottom: 20px; font-size: 24px;">HALL OF FAME</h2>
+                <div id="ranking-list" style="font-family: 'VT323'; font-size: 28px; text-align: left; width: 90%;"></div>
+                <button class="menu-btn selected" onclick="goBack()" style="margin-top: 20px;">VOLTAR AO INÍCIO</button>
+            </div>
+
+            <div id="review-screen" class="screen hidden" style="overflow-y: auto;">
+                <h2 style="color: var(--neon-blue); margin-bottom: 20px;">BANCO DE DADOS</h2>
+                <div id="review-content"></div>
+                <button class="menu-btn selected" onclick="goBack()">VOLTAR</button>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="control-panel">
+        <div class="joystick"></div>
+        <div style="display: flex; gap: 20px;">
+            <div style="width: 40px; height: 40px; background: #ff003c; border-radius: 50%; box-shadow: 0 0 10px #ff003c;"></div>
+            <div style="width: 40px; height: 40px; background: #00f2ff; border-radius: 50%; box-shadow: 0 0 10px #00f2ff;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+
+        function backToMenu() {
+
+    clearInterval(state.timer);
+
+    state.questionIndex = 0;
+    state.score = 0;
+    state.menuIndex = 0;
+
+    switchScreen('level-screen');
+}
+
+    // Banco de Dados das Questões (Exemplo reduzido para o código rodar, use o seu banco completo)
+    const questions = {
+        1: [
+            { q: "O que significa a sigla LAN?", a: "Local Area Network", options: ["Long Area Network", "Local Area Network", "Linked Area Network", "Light Access Network"], expl: "LAN define redes geograficamente limitadas, como uma residência ou escritório." },
+            { q: "Qual dispositivo conecta redes diferentes?", a: "Roteador", options: ["Hub", "Switch", "Roteador", "Repeater"], expl: "O roteador opera na Camada 3 e decide o melhor caminho para os pacotes entre redes distintas." },
+            { q: "Qual é o protocolo padrão para transferir páginas web?", a: "HTTP", options: ["FTP", "SMTP", "HTTP", "SNMP"], expl: "HTTP (Hypertext Transfer Protocol) é a base da comunicação de dados na Web." },
+            { q: "Qual o tamanho de um endereço IPv4?", a: "32 bits", options: ["16 bits", "32 bits", "64 bits", "128 bits"], expl: "O IPv4 utiliza 4 octetos de 8 bits cada, totalizando 32 bits." },
+            { q: "Qual topologia conecta todos os nós a um dispositivo central?", a: "Estrela (Star)", options: ["Estrela (Star)", "Barramento (Bus)", "Anel (Ring)", "Malha (Mesh)"], expl: "Na Estrela, se um cabo falha, apenas um dispositivo é afetado." },
+            { q: "Qual das opções é um exemplo de rede local?", a: "Rede de um prédio (LAN)", options: ["Internet", "Rede de um prédio (LAN)", "Rede de satélite", "WMAN"], expl: "Redes em prédios são exemplos clássicos de LAN." },
+            { q: "O que faz um servidor DNS?", a: "Traduz nomes de domínio para IPs.", options: ["Atribui IP automaticamente.", "Traduz nomes de domínio para IPs.", "Acelera a conexão.", "Protege contra vírus."], expl: "DNS converte nomes como 'google.com' em endereços numéricos." },
+            { q: "Qual cabo é menos suscetível a interferências?", a: "Fibra Óptica", options: ["Par trançado UTP", "Cabo Coaxial", "Fibra Óptica", "Cabo telefônico"], expl: "A fibra utiliza luz, sendo imune a interferências eletromagnéticas." },
+            { q: "O comando 'ping' é usado para:", a: "Verificar a conectividade.", options: ["Baixar arquivos.", "Enviar e-mails.", "Verificar a conectividade.", "Configurar roteadores."], expl: "O ping testa se um host está acessível e o tempo de resposta." },
+            { q: "Qual protocolo é usado para enviar e-mails?", a: "SMTP", options: ["HTTP", "SMTP", "POP3", "IMAP"], expl: "SMTP é o padrão para saída/envio de e-mails." },
+            { q: "O que é um endereço MAC?", a: "Endereço físico da placa de rede.", options: ["Endereço IP lógico.", "Endereço físico da placa de rede.", "Nome do computador.", "Endereço de e-mail."], expl: "O endereço MAC é gravado no hardware e é único." },
+            { q: "Qual é a principal função de um hub?", a: "Repetir o sinal para todas as portas.", options: ["Roteamento inteligente.", "Repetir o sinal para todas as portas.", "Bloquear conexões indesejadas.", "Converter sinal analógico."], expl: "O hub apenas replica o sinal recebido para todos os outros conectados." }
+        ],
+        2: [
+            { q: "Qual camada do modelo OSI é responsável pelo endereçamento lógico (IP)?", a: "Rede", options: ["Física", "Enlace", "Rede", "Transporte"], expl: "A camada de Rede (Camada 3) gerencia o endereçamento IP." },
+            { q: "O protocolo UDP é conhecido por ser:", a: "Não confiável e não orientado à conexão.", options: ["Confiável e orientado à conexão.", "Não confiável e não orientado à conexão.", "Lento e seguro.", "Usado apenas para e-mail."], expl: "O UDP prioriza velocidade, enviando pacotes sem confirmar se foram recebidos." },
+            { q: "Quantos bits tem um endereço IPv6?", a: "128", options: ["32", "48", "64", "128"], expl: "O IPv6 utiliza 128 bits para oferecer um espaço de endereçamento imenso." },
+            { q: "Qual dispositivo opera na camada de enlace (camada 2)?", a: "Switch", options: ["Hub", "Roteador", "Switch", "Repetidor"], expl: "Switches operam com endereços MAC, da Camada de Enlace." },
+            { q: "O que é um domínio de colisão?", a: "Área da rede onde pacotes podem colidir.", options: ["Broadcast", "Área da rede onde pacotes podem colidir.", "Um tipo de firewall.", "Final da rede."], expl: "É o segmento onde pacotes podem se chocar se transmitidos simultaneamente." },
+            { q: "Qual protocolo atribui IPs automaticamente?", a: "DHCP", options: ["DNS", "HTTP", "DHCP", "FTP"], expl: "DHCP permite configuração de rede sem intervenção manual." },
+            { q: "O padrão IEEE 802.11 refere-se a:", a: "Wi-Fi", options: ["Bluetooth", "Ethernet", "Wi-Fi", "Fibra Óptica"], expl: "802.11 é a especificação para redes locais sem fio." },
+            { q: "O que é NAT?", a: "Tradução de endereços de rede.", options: ["Protocolo transporte", "Tradução de endereços de rede.", "Tipo de cabo.", "Topologia."], expl: "NAT permite que vários dispositivos internos usem um único IP público." },
+            { q: "No modelo TCP/IP, qual camada corresponde ao transporte?", a: "Transporte", options: ["Rede", "Transporte", "Internet", "Aplicação"], expl: "A camada de transporte gerencia a comunicação fim-a-fim." },
+            { q: "O comando 'tracert' serve para:", a: "Mostrar o caminho dos pacotes.", options: ["Listar arquivos.", "Mostrar o caminho dos pacotes.", "Mudar o IP.", "Velocidade."], expl: "Traceroute mostra cada salto que um pacote faz até o destino." },
+            { q: "O que faz um Firewall?", a: "Filtra o tráfego de rede.", options: ["Velocidade", "Conecta redes", "Filtra o tráfego de rede.", "Armazena sites."], expl: "Firewalls analisam e bloqueiam tráfego baseado em regras." },
+            { q: "Função da máscara de sub-rede:", a: "Separar a rede do host.", options: ["Endereço físico", "Separar a rede do host.", "Criptografar", "Velocidade."], expl: "A máscara define qual parte do IP é rede e qual é dispositivo." }
+        ],
+        3: [
+            { q: "Qual é a classe de IP 192.168.10.1?", a: "C", options: ["A", "B", "C", "D"], expl: "IPs entre 192 e 223 no primeiro octeto são Classe C." },
+            { q: "Máximo de hosts na rede 192.168.1.0/24?", a: "254", options: ["254", "256", "128", "512"], expl: "Em um /24, temos 256 endereços, menos rede (.0) e broadcast (.255)." },
+            { q: "O protocolo ARP serve para:", a: "Mapear IP para MAC.", options: ["Mapear IP para MAC.", "Mapear MAC para IP.", "Roteamento.", "E-mail."], expl: "ARP resolve o MAC a partir de um IP conhecido." },
+            { q: "Não é protocolo de roteamento:", a: "HTTP", options: ["RIP", "OSPF", "BGP", "HTTP"], expl: "HTTP é um protocolo de aplicação para web, não roteamento." },
+            { q: "Ethernet frame < 64 bytes é um:", a: "Runt Frame", options: ["Fragmento", "Runt Frame", "Jumbo Frame", "Erro"], expl: "Frames menores que o mínimo permitido são chamados de runts." },
+            { q: "Qual camada OSI lida com sessões?", a: "Sessão", options: ["Aplicação", "Apresentação", "Sessão", "Transporte"], expl: "A Camada de Sessão estabelece e gerencia diálogos." },
+            { q: "Protocolo seguro de transferência de arquivos:", a: "SFTP", options: ["FTP", "SFTP", "HTTP", "TELNET"], expl: "SFTP usa SSH para transferir arquivos de forma segura." },
+            { q: "Porta padrão do HTTPS:", a: "443", options: ["80", "21", "25", "443"], expl: "443 é a porta oficial para comunicações seguras HTTPS." },
+            { q: "O que é um VLAN?", a: "Rede local virtual.", options: ["Rede local virtual.", "Roteador veloz", "Cabo de fibra", "Protocolo email"], expl: "VLANs permitem segmentar redes fisicamente ligadas em grupos lógicos." },
+            { q: "Tecnologia que reduziu colisões:", a: "Switch", options: ["Roteador", "Switch", "Firewall", "Bridge"], expl: "O Switch cria micro-segmentos, eliminando o domínio de colisão comum do Hub." },
+            { q: "O protocolo ICMP é usado para:", a: "Mensagens de erro e controle.", options: ["Dados", "Mensagens de erro e controle.", "Navegação", "Roteamento."], expl: "ICMP relata erros e informações de diagnóstico de rede." },
+            { q: "O protocolo SNMP serve para:", a: "Gerenciamento de rede.", options: ["Email", "Gerenciamento de rede.", "Arquivos", "Segurança."], expl: "SNMP permite monitorar e configurar dispositivos de rede remotamente." }
+        ],
+        4: [
+            { q: "Função principal do protocolo BGP?", a: "Roteamento entre ASs (Inter-domain).", options: ["Intra-domain", "Roteamento entre ASs (Inter-domain).", "IPs", "Nomes."], expl: "BGP interconecta os grandes Sistemas Autônomos da Internet." },
+            { q: "O que o algoritmo CSMA/CD faz?", a: "Detecta colisões em redes Ethernet.", options: ["Evita Wi-Fi", "Detecta colisões em redes Ethernet.", "Roteia", "Criptografa"], expl: "Usado em redes cabeadas compartilhadas para lidar com colisões." },
+            { q: "Função do protocolo OSPF:", a: "Estado de enlace.", options: ["Vetor distância", "Estado de enlace.", "Path vector", "Estático"], expl: "OSPF usa o algoritmo de Dijkstra para calcular rotas baseadas no estado dos links." },
+            { q: "O que é Silly Window Syndrome?", a: "Problema de eficiência no TCP.", options: ["Erro DNS", "Problema de eficiência no TCP.", "Colisão IP", "Falha Switch"], expl: "Ocorre quando dados são enviados em segmentos muito pequenos, gerando overhead." },
+            { q: "Permite QoS (Quality of Service):", a: "MPLS", options: ["MPLS", "Ethernet", "Hub", "IP"], expl: "MPLS permite priorizar tráfego (Voz/Vídeo) sobre dados comuns." },
+            { q: "TCP 3-way handshake serve para:", a: "Estabelecimento de conexão TCP.", options: ["Email", "Estabelecimento de conexão TCP.", "Fim UDP", "Roteamento"], expl: "Processo SYN -> SYN-ACK -> ACK para iniciar uma conexão." },
+            { q: "Tamanho campo sequência cabeçalho TCP:", a: "32 bits", options: ["8 bits", "16 bits", "32 bits", "64 bits"], expl: "Sequenciamento TCP usa 32 bits para garantir ordem dos pacotes." },
+            { q: "Protocolo roteamento multicast:", a: "PIM", options: ["BGP", "OSPF", "PIM", "RIP"], expl: "PIM (Protocol Independent Multicast) é o padrão para gerenciar multicast." },
+            { q: "O que é o protocolo HSRP?", a: "Redundância de roteador (Gateway).", options: ["Dinâmico", "Redundância de roteador (Gateway).", "Firewall", "Carga web"], expl: "Permite que dois roteadores atuem como um único gateway virtual." },
+            { q: "Objetivo do sub-netting:", a: "Dividir uma rede em sub-redes menores.", options: ["Diminuir host", "Aumentar broadcast", "Dividir uma rede em sub-redes menores.", "Mudar IP"], expl: "Melhora a organização e reduz o tráfego de broadcast desnecessário." },
+           { q: "Descreve o protocolo IPv6:", a: "Endereçamento hierárquico e simplificado.", options: ["32 bits", "Endereçamento hierárquico e simplificado.", "NAT obrigatório", "Lento"], expl: "O cabeçalho IPv6 é mais simples que o IPv4, apesar do endereço maior." },
+            { q: "Transporte para DNS:", a: "UDP (query) e TCP (transferência zona).", options: ["TCP apenas", "UDP apenas", "UDP (query) e TCP (transferência zona).", "HTTP"], expl: "DNS usa UDP para rapidez em buscas e TCP para transferir grandes tabelas." }
+        ]
+    };
+
+    const reviewTexts = [
+        { t: "1.  O Modelo OSI", d: "O Modelo OSI (Open Systems Interconnection) é a base teórica que permite a comunicação entre sistemas diferentes. Ele é dividido em 7 camadas. Imagine que cada camada é um departamento de uma empresa: a Camada 1 (Física) cuida dos cabos; a Camada 2 (Enlace) garante que os dados cheguem ao vizinho físico correto através do endereço MAC; a Camada 3 (Rede) usa o IP para encontrar rotas globais; a Camada 4 (Transporte) gerencia a integridade do envio. As camadas superiores (5, 6 e 7) cuidam da conversa entre aplicativos, tradução de dados e a interface final com o usuário. Sem esse padrão, um computador Dell não conseguiria falar com um MacBook." },
+        { t: "2.  IPv4 vs IPv6", d: "O endereço IP (Internet Protocol) funciona como o endereço de uma casa. No IPv4, o padrão é composto por 32 bits (ex: 192.168.1.1), o que limita o mundo a cerca de 4 bilhões de endereços. Devido à explosão de dispositivos, surgiu o IPv6, que usa 128 bits e permite trilhões de trilhões de conexões. O IP é essencial para que os roteadores saibam exatamente para onde encaminhar um pacote de dados em uma rede global imensa." },
+        { t: "3.  TCP vs UDP", d: "Nem toda comunicação na internet é feita da mesma forma. O TCP (Transmission Control Protocol) é focado na confiabilidade; ele estabelece uma conexão, verifica se os dados chegaram e reenvia se algo se perder. É usado para sites e e-mails. Já o UDP (User Datagram Protocol) foca na velocidade; ele simplesmente envia os dados sem conferir. Por ser mais rápido, é o herói por trás das chamadas de vídeo e jogos online, onde um pequeno atraso é pior do que uma imagem levemente borrada por um segundo." },
+        { t: "4.  DNS", d: "O DNS é a (lista telefônica) da internet. Como humanos memorizam nomes e máquinas memorizam números (142.250.191.46), o DNS faz a ponte. Quando você digita uma URL, seu computador faz uma consulta a um servidor DNS para descobrir qual o IP daquele site. Sem o DNS, teríamos que decorar sequências numéricas complexas para acessar qualquer serviço online." },
+        { t: "5.  Roteadores e Switches", d: "Embora pareçam parecidos, eles têm funções distintas. O Switch trabalha (dentro de casa) (LAN), conectando vários computadores em uma rede local e garantindo que o dado de um PC vá direto para a impressora, por exemplo. O Roteador é o mestre das fronteiras; ele conecta a sua rede local à internet externa. Ele decide qual o melhor caminho para um pacote atravessar diversos países até chegar ao seu destino." },
+        { t: "6.  DHCP", d: "Antigamente, para conectar um computador à rede, era preciso configurar manualmente o IP, a máscara e o gateway. O DHCP (Dynamic Host Configuration Protocol) automatiza isso. Assim que você entra em um Wi-Fi, o roteador (atuando como servidor DHCP) (empresa) um endereço IP para o seu celular. Quando você sai da rede, esse endereço é devolvido para ser usado por outra pessoa." },
+        { t: "7.  Segurança de Rede", d: "A rede é um ambiente hostil. O Firewall atua como um segurança de boate, analisando cada pacote de dados e bloqueando aqueles que não seguem as regras de segurança. Paralelamente, o uso de protocolos como o HTTPS garante que os dados sejam criptografados (transformados em códigos ilegíveis) enquanto viajam pelos cabos, impedindo que hackers interceptem senhas ou dados bancários no caminho." },
+        { t: "8.  LAN, WAN e WLAN", d: "As redes são classificadas pela sua abrangência. A LAN (Local Area Network) é a rede da sua casa ou escritório. A WLAN é a versão sem fio (Wireless) da LAN. Já a WAN (Wide Area Network) cobre grandes distâncias, como cidades ou países inteiros — a própria Internet é a maior WAN que existe. Entender o tamanho da rede ajuda a escolher os equipamentos e protocolos de segurança corretos." },
+        { t: "9.  Topologias de Rede", d: "A topologia define como os dispositivos estão ligados fisicamente. Na topologia em Estrela, todos os PCs ligam-se a um switch central; se um cabo quebrar, apenas um PC cai. Na topologia em Barramento, todos usam o mesmo cabo central; se o cabo partir, a rede inteira para. Atualmente, a Estrela é a mais usada por ser fácil de manter e mais robusta contra falhas isoladas." },
+        { t: "10. NAT", d: "Como o IPv4 tem poucos endereços, o NAT (Network Address Translation) foi a solução para não deixarmos a internet parar. Ele permite que todos os aparelhos de uma casa (TV, celulares, PCs) usem IPs (privados) internamente e compartilhem apenas um único IP (público) para falar com o mundo. O roteador faz a tradução: ele recebe os pedidos da rede interna e os envia para a rua usando sua identidade pública." },
+        { t: "11. Classes de IP:", d:"As classes de endereços IPv4 são divididas em cinco categorias (A, B, C, D e E) criadas para organizar o tamanho das redes. Para identificar a classe de um IP, basta olhar para o seu primeiro octeto (o primeiro número antes do ponto). <br> Classe A: Faixa de (0) a (127). É usada para redes gigantescas, comportando milhões de dispositivos. <br>Classe B: Faixa de (128) a (191). Ideal para redes de médio a grande porte, como corporações internacionais.<br>Classe C: Faixa de (192) a (223). Comum em redes domésticas e pequenas empresas, permitindo até 254 dispositivos por rede.<br>Classe D: Faixa de (224) a (239). Reservada exclusivamente para transmissões do tipo multicast (envio de dados para um grupo específico de dispositivos de uma só vez).<br>Classe E: Faixa de (240) a (255). Reservada para fins experimentais, pesquisas e desenvolvimento."},
+        { t: "12. O BGP (Border Gateway Protocol):", d: " é considerado um dos protocolos mais importantes da internet. Sua principal função é realizar o roteamento entre Sistemas Autônomos (AS — Autonomous Systems), que são grandes redes controladas por empresas, universidades, provedores de internet e organizações. Diferente de protocolos internos, como OSPF e RIP, o BGP trabalha em escala global, permitindo que bilhões de dispositivos se comuniquem pela internet.Esse protocolo é essencial para provedores de internet, pois garante redundância e controle do tráfego mundial. Sem o BGP, a internet moderna praticamente não funcionaria."},
+        { t: "13. O CSMA/CD", d: " é um método utilizado em redes Ethernet antigas para controlar o acesso ao meio físico e detectar colisões. Antes de transmitir dados, um dispositivo “escuta” o canal para verificar se ele está livre. Caso outro dispositivo esteja transmitindo, ele espera. Se dois dispositivos transmitirem ao mesmo tempo, ocorre uma colisão. Quando isso acontece, o CSMA-CD detecta o problema, interrompe a transmissão e envia um sinal de aviso. Depois disso, os dispositivos aguardam tempos aleatórios antes de tentar novamente."},
+        { t: "14. O OSPF", d: " é um protocolo de roteamento dinâmico baseado em estado de enlace (Link-State). Ele é amplamente utilizado em grandes redes corporativas devido à sua velocidade, escalabilidade e eficiência. Diferente de protocolos mais simples, como o RIP, o OSPF cria um mapa completo da rede e calcula a melhor rota usando o algoritmo de Dijkstra, conhecido como algoritmo do menor caminho. Cada roteador compartilha informações sobre seus links com os demais roteadores da rede. "},
+        { t: "15. O Silly Window Syndrome", d: " é um problema relacionado ao protocolo TCP que reduz a eficiência da comunicação. Ele ocorre quando pequenas quantidades de dados são transmitidas repetidamente, causando desperdício de largura de banda e aumento do processamento. Isso acontece porque o TCP controla o fluxo de dados usando janelas de transmissão. Quando o receptor informa que possui pouco espaço disponível no buffer, o transmissor começa a enviar pequenos pacotes constantemente."},
+        { t: "16. O MPLS", d: " é uma tecnologia avançada utilizada para acelerar o encaminhamento de pacotes e melhorar a qualidade do serviço (QoS). Em vez de analisar endereços IP a cada salto, o MPLS adiciona rótulos (labels) aos pacotes. Esses rótulos permitem que os roteadores encaminhem os dados de forma mais rápida e eficiente. O MPLS é muito utilizado por operadoras e grandes empresas. Com o MPLS, aplicações importantes, como chamadas VoIP e videoconferências, podem receber prioridade sobre outros tipos de tráfego."},
+        { t: "17. O 3-Way Handshake", d: " é o processo utilizado pelo TCP para estabelecer conexões confiáveis entre dois dispositivos. Ele ocorre em três etapas:<br>_SYN: O cliente envia uma solicitação de conexão ao servidor.<br>_SYN-ACK: O servidor responde confirmando a solicitação.<br>_ACK: O cliente confirma o recebimento da resposta.<br>Após essas etapas, a conexão é estabelecida e os dados podem ser transmitidos com segurança e confiabilidade.<br>_Esse mecanismo garante sincronização dos números de sequência e preparação das duas máquinas para a comunicação."},
+        { t: "18. O PIM", d: " é um protocolo utilizado para roteamento multicast. O multicast permite que um único fluxo de dados seja enviado para vários destinos simultaneamente, economizando largura de banda.<br>O PIM é chamado de “Protocol Independent” porque pode funcionar com diferentes protocolos de roteamento unicast. Ele é muito usado em:<br>Streaming de vídeo;IPTV;<br>Videoconferências;<br>Transmissões ao vivo.<br>Existem diferentes versões do PIM, como:<br>PIM Dense Mode;<br>PIM Sparse Mode;<br>PIM Sparse-Dense Mode.<br>O mais utilizado atualmente é o PIM Sparse Mode."},
+        { t: "19. O HSRP", d: " é um protocolo criado pela Cisco para fornecer redundância de gateway em redes. Seu objetivo é evitar que a rede fique indisponível caso um roteador falhe.<br>Nesse sistema: Um roteador é definido como ativo; Outro fica em espera (standby); Ambos compartilham um IP virtual. Se o roteador principal falhar, o roteador secundário assume automaticamente o funcionamento, sem interromper a conexão dos usuários. O HSRP é muito utilizado em ambientes corporativos que exigem alta disponibilidade."},
+        { t: "20. O subnetting", d: " é a técnica de dividir uma rede grande em várias sub-redes menores. Isso melhora: Organização; Segurança; Desempenho; Controle de broadcast. Ao criar sub-redes, o administrador consegue separar setores diferentes da empresa, como financeiro, RH e TI, reduzindo congestionamentos.<br>O subnetting utiliza máscaras de sub-rede para definir quantos bits representam a rede e quantos representam os hosts."},
+        { t: "21. Protocolos de roteamento", d: " são responsáveis por ajudar roteadores a escolher o melhor caminho para enviar dados pela rede. Entre os principais protocolos estão: RIP; OSPF; BGP.<br>O HTTP não é um protocolo de roteamento porque ele é usado apenas para comunicação web entre navegadores e servidores. RIP (Routing Information Protocol) é simples e usa contagem de saltos para definir rotas. OSPF usa estado de enlace e calcula rotas mais eficientes. BGPé usado na internet para comunicação entre grandes redes."},
+        { t: "22. Runt Frame", d: " Em redes Ethernet, existe um tamanho mínimo para um quadro de dados. Quando um frame possui menos de 64 bytes, ele é chamado de Runt Frame.<br>Esses quadros geralmente aparecem devido a: Colisões; Problemas de hardware; Erros de transmissão. Runt Frames são considerados inválidos porque não possuem informações suficientes para transmissão correta."},
+        { t: "23. O SFTP", d: " é um protocolo seguro para transferência de arquivos. Ele utiliza criptografia para proteger os dados transmitidos, impedindo interceptações.<br>Diferente do FTP tradicional, o SFTP funciona sobre o protocolo SSH, garantindo: Segurança; Autenticação; Integridade dos dados. Ele é muito utilizado por empresas para envio de arquivos importantes e backups."},
+        { t: "24. O traceroute (ou tracert no Windows)", d: " é uma ferramenta utilizada para descobrir o caminho que os pacotes percorrem até chegar ao destino em uma rede. Ele mostra todos os roteadores e dispositivos intermediários pelos quais os dados passam durante a comunicação.<br>Quando um usuário acessa um site, os dados não vão diretamente do computador até o servidor. Eles passam por vários equipamentos de rede, chamados de “saltos” (hops). O traceroute identifica cada um desses saltos e mostra o tempo de resposta de cada etapa."}
+
+
+    ];
+
+    let state = {
+        screen: 'start',
+        menuIndex: 0,
+        currentLevel: 1,
+        questionIndex: 0,
+        score: 0,
+        playerName: '',
+        timer: null,
+        timeLeft: 30
+    };
+
+    function updateSelection() {
+       const btns = document.querySelectorAll('.menu-options .menu-btn, .options-container .option-btn'); btns.forEach((b, i) => b.classList.toggle('selected', i === state.menuIndex));
+    }
+
+    function switchScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+        state.screen = id.split('-')[0];
+        state.menuIndex = 0;
+        updateSelection();
+    }
+
+    function goBack() { switchScreen('start-screen'); }
+
+    function startLevelSelection() {
+        state.playerName = document.getElementById('player-name').value || "PILOTO";
+        switchScreen('level-screen');
+    }
+
+    function startQuiz(lv) {
+        state.currentLevel = lv;
+        state.questionIndex = 0;
+        state.score = 0;
+        document.getElementById('current-score').innerText = "0";
+        switchScreen('quiz-screen');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const q = questions[state.currentLevel][state.questionIndex];
+        document.getElementById('question-number').innerText = `QUESTÃO ${state.questionIndex + 1}/12`;
+        document.getElementById('question-text').innerText = q.q;
+        
+        const container = document.getElementById('options');
+        container.innerHTML = q.options.map((o, i) => `
+            <div class="option-btn" data-opt="${o}">${String.fromCharCode(65+i)}) ${o}</div>
+        `).join('');
+        
+        state.menuIndex = 0;
+        updateSelection();
+        startTimer();
+    }
+
+    function startTimer() {
+        clearInterval(state.timer);
+        state.timeLeft = 30;
+        document.getElementById('timer-display').innerText = state.timeLeft;
+        state.timer = setInterval(() => {
+            state.timeLeft--;
+            document.getElementById('timer-display').innerText = state.timeLeft;
+            if(state.timeLeft <= 0) checkAnswer("TEMPO ESGOTADO");
+        }, 1000);
+    }
+
+    function checkAnswer(choice) {
+        clearInterval(state.timer);
+        const q = questions[state.currentLevel][state.questionIndex];
+        const isCorrect = choice === q.a;
+        
+        if(isCorrect) {
+            const points = 10 + state.timeLeft;
+            state.score += points;
+            document.getElementById('current-score').innerText = state.score;
+            document.getElementById('feedback-title').innerText = "CORRETO!";
+            document.getElementById('feedback-title').style.color = "var(--neon-blue)";
+        } else {
+            document.getElementById('feedback-title').innerText = "ERROU!";
+            document.getElementById('feedback-title').style.color = "var(--neon-red)";
+        }
+        
+        document.getElementById('feedback-text').innerText = q.expl;
+        switchScreen('feedback-screen');
+    }
+
+    function nextQuestion() {
+        state.questionIndex++;
+        if(state.questionIndex >= 12) {
+            saveAndShowRank();
+        } else {
+            switchScreen('quiz-screen');
+            loadQuestion();
+        }
+    }
+
+    function saveAndShowRank() {
+        let ranks = JSON.parse(localStorage.getItem('rank') || "[]");
+        ranks.push({ name: state.playerName, score: state.score });
+        ranks.sort((a,b) => b.score - a.score);
+        localStorage.setItem('rank', JSON.stringify(ranks.slice(0, 5)));
+        
+        showRanking();
+    }
+
+    function showRanking() {
+        const list = document.getElementById('ranking-list');
+        const ranks = JSON.parse(localStorage.getItem('rank') || "[]");
+        list.innerHTML = ranks.map((r, i) => `<p>${i+1}. ${r.name.padEnd(10, '.')} ${r.score} PTS</p>`).join('');
+        switchScreen('ranking-screen');
+    }
+
+    function showReview() {
+        const content = document.getElementById('review-content');
+        content.innerHTML = reviewTexts.map(r => `
+            <div class="review-card"><h3>${r.t}</h3><p>${r.d}</p></div>
+        `).join('');
+        switchScreen('review-screen');
+    }
+
+    // Lógica do Teclado
+    window.addEventListener('keydown', (e) => {
+        const btns = document.querySelectorAll('.screen:not(.hidden) .menu-btn, .screen:not(.hidden) .option-btn');
+        
+        // Navegação Setas
+        if(e.key === "ArrowDown") {
+            state.menuIndex = (state.menuIndex + 1) % btns.length;
+            updateSelection();
+        }
+
+        if(e.key === "ArrowUp") {
+            state.menuIndex = (state.menuIndex - 1 + btns.length) % btns.length;
+            updateSelection();
+        }
+
+        // Enter para clicar
+        if(e.key === "Enter") {
+            const current = btns[state.menuIndex];
+            if(current) current.click();
+        }
+
+        // Atalhos A-D no Quiz
+        if(state.screen === 'quiz') {
+            const keys = {'a':0, 'b':1, 'c':2, 'd':3};
+            if(keys[e.key.toLowerCase()] !== undefined) {
+                const optBtns = document.querySelectorAll('.option-btn');
+                optBtns[keys[e.key.toLowerCase()]].click();
+            }
+        }
+    });
+
+    // Clique com Mouse
+    document.addEventListener('click', (e) => {
+        if(e.target.id === 'back-question-btn') {
+    backToMenu();
+    }
+        if(e.target.classList.contains('menu-btn')) {
+            const act = e.target.dataset.action;
+            const lv = e.target.dataset.lv;
+            if(act === 'start') startLevelSelection();
+            if(act === 'rank') showRanking();
+            if(act === 'review') showReview();
+            if(act === 'back') goBack();
+            if(lv) startQuiz(parseInt(lv));
+           if(act === 'exit') {
+            alert("Obrigado por jogar o Ping'aí!");
+            }
+        }
+        if(e.target.classList.contains('option-btn')) {
+            checkAnswer(e.target.dataset.opt);
+        }
+    });
+
+</script>
+</body>
+</html>
